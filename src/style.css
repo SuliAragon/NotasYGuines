@@ -137,9 +137,10 @@ figure button{position:absolute;top:7px;right:7px;background:white;font:14px 'DM
 /* Tema oscuro */
 :root[data-theme=dark]{
  color-scheme:dark;--ink:#fafcfb;--muted:#b3bebc;--line:#343d3b;--accent:#78efd0;
- --panel:#1b2221;--raised:#252e2c;--hover:#303c39;background:#101514
+ --panel:#000;--raised:#101010;--hover:#1b1b1b;background:#000
 }
-[data-theme=dark] header{background:#141a19}
+[data-theme=dark] header{background:#000}
+[data-theme=dark] :is(.card h2,article h1,article h2){color:var(--accent)}
 [data-theme=dark] :is(.card,article,#tools,.search,.views,dialog,.menu,.lessons section,figure button,#types button,#json,#theme){background:var(--panel);border-color:var(--line)}
 [data-theme=dark] :is(kbd,.menu,dialog,select option){background:var(--raised);color:var(--ink)}
 [data-theme=dark] :is(nav button,.meta,.info p,.views button){color:var(--muted)}
