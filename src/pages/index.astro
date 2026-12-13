@@ -1,0 +1,41 @@
+---
+import '@fontsource-variable/dm-sans/index.css'
+import '@fontsource-variable/source-serif-4/index.css'
+import '../style.css'
+---
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Toma · Notas y guiones</title>
+<link rel="icon" href={import.meta.env.BASE_URL.replace(/\/$/,'')+'/logo.svg'}/>
+</head>
+<body>
+<header><div class="bar">
+<button class="brand" data-nav="Biblioteca"><img src={import.meta.env.BASE_URL.replace(/\/$/,'')+'/logo.svg'} alt=""/>Toma</button>
+<nav>{['Biblioteca','Favoritos','Papelera'].map((name,i)=><button data-nav={name}><i data-lucide={['library','star','trash-2'][i]}></i>{name}</button>)}</nav>
+<button class="primary" id="new"><i data-lucide="plus"></i>Nueva entrada</button>
+</div></header>
+<main id="library">
+<div class="row heading"><h1 id="heading">Mi biblioteca</h1>
+<label class="search"><i data-lucide="search"></i><input id="query" type="search" placeholder="Buscar entradas..." aria-label="Buscar entradas"/><kbd>/</kbd></label></div>
+<div class="row filters"><div class="group" id="types">{['Todas','Guiones','Notas'].map((name,i)=><button data-filter={i}>{i>0 && <i data-lucide={i===1?'clapperboard':'sticky-note'}></i>}{name}</button>)}</div>
+<div class="group">
+<label class="sort"><i data-lucide="arrow-down-wide-narrow"></i><span id="sortText">Más recientes</span><i data-lucide="chevron-down"></i><select aria-label="Ordenar" id="sort"><option>Más recientes</option><option>Más antiguas</option><option>Título A-Z</option></select></label>
+<div class="group views"><button id="grid" title="Cuadrícula"><i data-lucide="layout-grid"></i></button><button id="list" title="Lista"><i data-lucide="list"></i></button></div></div></div>
+<section id="cards"></section>
+<footer><span>Guardado local en este navegador</span><button id="backup">Exportar biblioteca</button><button id="restore">Importar copia</button></footer>
+</main>
+<main hidden id="post">
+<div class="row actions"><button id="back"><i data-lucide="arrow-left"></i>Volver</button><small id="status"></small><button class="primary" id="mode"></button></div>
+<article>
+<div class="group"><select id="type" aria-label="Tipo de entrada"><option>Guion</option><option>Nota</option></select><span id="kind"></span><button id="cover"><i data-lucide="image"></i>Portada</button><span id="words"></span></div>
+<h1 id="title" contenteditable="plaintext-only" data-placeholder="Sin título"></h1>
+<div id="tools">{[['bold','bold','Negrita'],['italic','italic','Cursiva'],['formatBlock','heading-2','Subtítulo'],['insertUnorderedList','list','Lista'],['insertOrderedList','list-ordered','Lista numerada'],['createLink','link','Enlace'],['photo','image','Imagen'],['video','video','Vídeo o YouTube'],['undo','undo-2','Deshacer'],['redo','redo-2','Rehacer']].map(([cmd,icon,hint])=><button data-cmd={cmd} title={hint}><i data-lucide={icon}></i></button>)}</div>
+<div id="body" contenteditable="true" data-placeholder="Empieza a escribir aquí…"></div>
+</article></main>
+<dialog><form method="dialog"><div class="row"><h2 id="prompt"></h2><button value="cancel" aria-label="Cerrar" formnovalidate><i data-lucide="x"></i></button></div><div id="options"></div></form></dialog>
+<input hidden type="file" id="file"/>
+<noscript>Activa JavaScript para abrir la biblioteca.</noscript>
+<script>import '../app.js'</script>
+</body></html>
