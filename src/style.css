@@ -79,6 +79,8 @@ article h1{margin:25px 0;overflow-wrap:anywhere;font-size:44px}
 #words{margin-left:auto;color:var(--muted);font-size:13px}
 #tools{border-block:1px solid var(--line);padding:7px 0;gap:5px;flex-wrap:wrap;position:sticky;top:0;background:white;z-index:1}
 #body{font:19px/1.75 var(--serif);min-height:45vh;padding:24px 0;overflow-wrap:anywhere}
+.card h2,.info p,#title,#body{text-align:center}
+#body :is(ul,ol){padding-inline-start:0;list-style-position:inside}
 #body p,#body h2{margin-bottom:1em}
 #body a{color:var(--accent)}
 [contenteditable]{outline:none}
