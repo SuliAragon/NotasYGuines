@@ -1,9 +1,9 @@
-import {createIcons, Library,Star,Trash2,Plus,Search,Clapperboard,StickyNote,ArrowDownWideNarrow,ChevronDown,LayoutGrid,List,Ellipsis,ArrowLeft,Image,Video,Bold,Italic,Heading2,ListOrdered,Link,Undo2,Redo2,X,Eye,Pencil,RotateCcw} from 'lucide'
+import {createIcons, Sun,Moon,CircleHelp,Download,Upload,FileJson,Library,Star,Trash2,Plus,Search,Clapperboard,StickyNote,ArrowDownWideNarrow,ChevronDown,LayoutGrid,List,Ellipsis,ArrowLeft,Image,Video,Bold,Italic,Heading2,ListOrdered,Link,Undo2,Redo2,X,Eye,Pencil,RotateCcw} from 'lucide'
 import DOMPurify from 'dompurify'
 import {covers} from './art'
 import {examples} from './examples'
 
-const icons=()=>createIcons({icons:{Library,Star,Trash2,Plus,Search,Clapperboard,StickyNote,ArrowDownWideNarrow,ChevronDown,LayoutGrid,List,Ellipsis,ArrowLeft,Image,Video,Bold,Italic,Heading2,ListOrdered,Link,Undo2,Redo2,X,Eye,Pencil,RotateCcw}})
+const icons=()=>createIcons({icons:{Sun,Moon,CircleHelp,Download,Upload,FileJson,Library,Star,Trash2,Plus,Search,Clapperboard,StickyNote,ArrowDownWideNarrow,ChevronDown,LayoutGrid,List,Ellipsis,ArrowLeft,Image,Video,Bold,Italic,Heading2,ListOrdered,Link,Undo2,Redo2,X,Eye,Pencil,RotateCcw}})
 const $=id=>document.getElementById(id)
 const icon=name=>`<i data-lucide="${name}"></i>`
 const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -49,6 +49,7 @@ function modal(label,html,action){
   dialog.close()
   if(e.submitter?.value!=='cancel')action(e.submitter?.value)
  }
+ icons()
  dialog.showModal()
 }
 const button=(name,value='',cls='')=>`<button value="${value}" class="${cls}">${name}</button>`
@@ -59,11 +60,30 @@ function pick(accept,callback){
  file.onchange=()=>{if(file.files[0])callback(file.files[0])}
  file.click()
 }
+function syncTheme(){
+ const dark=document.documentElement.dataset.theme==='dark'
+ $('theme').title=dark?'Activar modo claro':'Activar modo oscuro'
+ $('theme').setAttribute('aria-label',$('theme').title)
+ $('theme').innerHTML=icon(dark?'sun':'moon')
+ icons()
+}
+syncTheme()
+$('theme').onclick=()=>{
+ const next=document.documentElement.dataset.theme==='dark'?'light':'dark'
+ document.documentElement.dataset.theme=next
+ localStorage.setItem('toma-theme',next)
+ syncTheme()
+}
 function render(){
+ const guide=section==='Cómo usarlo'
+ $('guide').hidden=!guide
+ for(const el of document.querySelectorAll('.filters,.utilities,#cards'))el.hidden=guide
+
  release()
  $('heading').textContent=section==='Biblioteca'?'Mi biblioteca':section
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===section))
  document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===filter))
+ if(guide)return
  const list=$('cards').classList.contains('list')
  $('list').classList.toggle('active',list)
  $('grid').classList.toggle('active',!list)
@@ -105,13 +125,14 @@ function menu(card,e){
  const box=document.createElement('div')
  box.className='menu'
  box.style.top=card.querySelector('.more').offsetTop+32+'px'
- box.innerHTML=e.trash?button(icon('rotate-ccw')+'Restaurar','restore')+button(icon('trash-2')+'Eliminar para siempre','delete'):button(icon('pencil')+'Editar','edit')+button(icon('trash-2')+'Mover a la papelera','trash')
+ box.innerHTML=e.trash?button(icon('rotate-ccw')+'Restaurar','restore')+button(icon('trash-2')+'Eliminar para siempre','delete'):button(icon('pencil')+'Editar','edit')+button(icon('download')+'Exportar JSON','export')+button(icon('trash-2')+'Mover a la papelera','trash')
  card.append(box)
  icons()
  box.onclick=ev=>{
   const action=ev.target.closest('button')?.value
   ev.stopPropagation()
   box.remove()
+  if(action==='export')exportJson([e])
   if(action==='edit')openEntry(e,false)
   if(action==='trash'||action==='restore')change(e,{trash:action==='trash'})
   if(action==='delete')modal('¿Eliminar definitivamente?',button('Eliminar','yes','primary'),()=>change(e,{},true))
@@ -120,7 +141,7 @@ function menu(card,e){
 document.addEventListener('click',ev=>{if(!ev.target.closest('.more'))document.querySelector('.menu')?.remove()})
 document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape')document.querySelector('.menu')?.remove()
- if(ev.key==='/'&&!current&&!dialog.open&&ev.target!==$('query')){ev.preventDefault();$('query').focus()}
+ if(ev.key==='/'&&!current&&section!=='Cómo usarlo'&&!dialog.open&&ev.target!==$('query')){ev.preventDefault();$('query').focus()}
 })
 $('query').oninput=$('sort').onchange=render
 for(const id of ['grid','list'])$(id).onclick=()=>{$('cards').classList.toggle('list',id==='list');render()}
@@ -319,16 +340,18 @@ const encode=blob=>new Promise((resolve,reject)=>{
  reader.onerror=reject
  reader.readAsDataURL(blob)
 })
-$('backup').onclick=async()=>{
+$('json').onclick=()=>modal('Biblioteca en JSON','<p>La copia incluye todas las entradas, la papelera y los archivos adjuntos.</p>'+button(icon('download')+'Exportar JSON','backup','primary')+button(icon('upload')+'Importar JSON','restore'),action=>$(action).click())
+$('backup').onclick=()=>exportJson(entries)
+async function exportJson(selection){
  try{
   const data=[]
-  for(const entry of entries){
+  for(const entry of selection){
    const files={}
    for(const [id,file] of Object.entries(entry.files))files[id]=await encode(file)
    data.push({...entry,files})
   }
   const link=document.createElement('a')
-  link.download='toma-'+new Date().toISOString().slice(0,10)+'.json'
+  link.download=(selection===entries?'toma-':'toma-entrada-')+new Date().toISOString().slice(0,10)+'.json'
   link.href=URL.createObjectURL(new Blob([JSON.stringify({toma:1,data})],{type:'application/json'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
@@ -346,10 +369,12 @@ $('restore').onclick=()=>pick('.json',async file=>{
     if(!/^[-\da-f]{36}$/.test(id)||!/^data:(image|video)\/[\w.+-]+;base64,/.test(src))throw Error()
     files[id]=await (await fetch(src)).blob()
    }
-   if(!Number.isInteger(e.cover)&&!Object.hasOwn(files,e.cover))throw Error()
+   if(Number.isInteger(e.cover) ? !covers[e.cover] : typeof e.cover!=='string'||!Object.hasOwn(files,e.cover))throw Error()
+   if(items.some(item=>item.id===e.id))throw Error()
    items.push({...e,html:clean(e.html),files})
   }
-  modal('¿Importar '+items.length+' entradas?','<p>Las entradas con el mismo identificador se reemplazarán por las de la copia.</p>'+button('Importar','','primary'),async()=>{
+  const matches=items.filter(item=>entries.some(e=>e.id===item.id)).length
+  modal('¿Importar '+items.length+(items.length===1?' entrada?':' entradas?'),'<p>Entradas nuevas: '+(items.length-matches)+'. Se reemplazarán '+matches+' de tu biblioteca. El resto se conservará.</p>'+button('Importar','','primary'),async()=>{
    try{
     await write(items)
     entries=[...new Map([...entries,...items].map(e=>[e.id,e])).values()]
